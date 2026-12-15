@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build pqindex for every release target into dist/, with SHA256SUMS.
 #   VERSION=0.1.0 ./build.sh
-# CATALOG_URL overrides the default catalogue address (https://pqindex.dev/catalog.json).
+# CATALOG_URL overrides the default catalogue address (https://pqindex.autar.ai/catalog.json).
 set -euo pipefail
 cd "$(dirname "$0")"
 VERSION="${VERSION:-dev}"

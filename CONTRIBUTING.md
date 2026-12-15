@@ -6,7 +6,7 @@ there is no other route.
 ## Before you start
 
 - A bug or a wrong status: open an issue first (the templates ask for what helps). A wrong package or repository status
-  in the index is corrected through the compare on pqindex.dev.
+  in the index is corrected through the compare on pqindex.autar.ai.
 - A security problem: do not open an issue; see [SECURITY.md](SECURITY.md).
 - A new ecosystem or report: open a feature request so the shape can be agreed before the code.
 

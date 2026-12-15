@@ -2,7 +2,7 @@
 
 `pqindex` scans a repository for dependencies that rely on quantum-vulnerable public-key crypto: RSA, elliptic
 curves and Diffie-Hellman. It reads your manifests and lockfiles and your own code, checks runtimes and their TLS
-settings locally, and, if you choose, compares the public package list with [pqindex.dev](https://pqindex.dev) to
+settings locally, and, if you choose, compares the public package list with [pqindex.autar.ai](https://pqindex.autar.ai) to
 tell you which packages are post-quantum ready, which can be with a setting or an upgrade, and which can't yet.
 
 It's a planning tool, not an alarm. Most of what it finds is ordinary migration work: knowing where classical
@@ -28,7 +28,7 @@ go install github.com/AutarInc/pqindex@latest
 
 `go install` puts it in `~/go/bin` (or `$GOBIN`); add that folder to your `PATH` if `pqindex` isn't found.
 
-pqindex never updates itself. When a newer release is out, a scan that compares with pqindex.dev ends with one line saying so.
+pqindex never updates itself. When a newer release is out, a scan that compares with pqindex.autar.ai ends with one line saying so.
 
 ## Use
 
@@ -49,10 +49,10 @@ It writes two files:
 - `pq-report.json`: everything it found. It stays on your machine.
 - `pq-public.json`: public packages only, with no file paths. This is what a compare sends.
 
-After the scan it asks: **Compare the public package list with pqindex.dev?** Answer yes, or pass `--compare`, to see
+After the scan it asks: **Compare the public package list with pqindex.autar.ai?** Answer yes, or pass `--compare`, to see
 each package's status. Without a terminal to ask on, it compares only with `--compare`.
 
-Then it prints a summary laid out like a repo's summary page on pqindex.dev: **are we affected?** (what ships with
+Then it prints a summary laid out like a repo's summary page on pqindex.autar.ai: **are we affected?** (what ships with
 classical public-key crypto, which half, and the next step for each), **what did we verify?**, **what should we do
 now?** and **when will it be complete?**
 
@@ -78,7 +78,7 @@ finding cites the file and line.
 - **A compare, only when you choose one.** It sends what `pq-public.json` holds: public package names and versions,
   and counts of what the scan read. No code, no file paths, no private packages, no repo name. If the repo is public
   (anyone can read it without signing in), its URL goes too, so the index can scan it; a private repo's never does.
-  pqindex.dev keeps compared lists to find packages and repos it doesn't cover yet, and doesn't keep your IP address.
+  pqindex.autar.ai keeps compared lists to find packages and repos it doesn't cover yet, and doesn't keep your IP address.
 - **Package names, only to fill in missing dependency trees.** When a manifest has no lockfile, the scanner asks
   the public registries (npm, PyPI, Maven Central, nuget.org, crates.io, Packagist, pub.dev) what the runtimes and
   packages it knows depend on. Any other dependency, which may be your company's own, is never sent unless you add
@@ -108,4 +108,4 @@ Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE). The index at pqindex.dev is a separate service.
+MIT. See [LICENSE](LICENSE). The index at pqindex.autar.ai is a separate service.

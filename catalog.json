@@ -1,6 +1,6 @@
 {
   "version": "2026-12-08",
-  "note": "Built-in fallback: the scanner fetches the full catalogue from pqindex.dev each run and uses this copy only when it can't.",
+  "note": "Built-in fallback: the scanner fetches the full catalogue from pqindex.autar.ai each run and uses this copy only when it can't.",
   "statuses": {
     "vulnerable": "RSA/ECC: uses classical public-key crypto (RSA, elliptic curves, Diffie-Hellman) with no post-quantum option yet.",
     "pq-optional": "PQ available: a post-quantum option exists for at least one use, but nothing is post-quantum by default.",

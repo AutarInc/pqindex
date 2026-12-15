@@ -15,7 +15,7 @@ a few days. Once a fix is released, the advisory credits you unless you'd rather
 - The scanner: anything that runs code from a scanned repository, writes outside `--out`, sends something the README
   says stays on your machine (code, file paths, private package names, a private repo's URL), or can be crashed or
   hung by a hostile repository.
-- The compare service at pqindex.dev/api/compare.
+- The compare service at pqindex.autar.ai/api/compare.
 
 A wrong package or repo status is not a security problem: open an issue, or say so in the compare, so the index
 can be corrected.

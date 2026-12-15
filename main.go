@@ -25,7 +25,7 @@ Usage:
 
 Scan flags:
   --out DIR            where to write the two files (default: the scanned path; for a URL, this folder)
-  --compare            compare the public package list with pqindex.dev without asking
+  --compare            compare the public package list with pqindex.autar.ai without asking
   --no-compare         don't compare, and don't ask
   --offline            no network at all: no registry lookups, no compare
   --private PATTERN    treat matching package names as private (repeatable), e.g. '@acme/*'
@@ -36,7 +36,7 @@ Scan flags:
   --as ECO:NAME[@VER]  treat the scanned folder as this published package (e.g. npm:jsonwebtoken@9.0.2)
   --json               print the full report as JSON on stdout
 
-Package statuses come from comparing the public package list with pqindex.dev. After the scan it
+Package statuses come from comparing the public package list with pqindex.autar.ai. After the scan it
 asks first (or --compare / --no-compare decide). A compare sends public package names and versions,
 and inventory counts: no code, no paths, no private packages, no repo name. Packages the index
 doesn't know yet are queued to be checked. A public repo's URL goes with it, so the index can scan
@@ -209,7 +209,7 @@ func runScan(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// offerCompare compares the public package list with pqindex.dev when the person says yes (or --compare).
+// offerCompare compares the public package list with pqindex.autar.ai when the person says yes (or --compare).
 // Without a terminal to ask on, and without --compare, nothing is sent. No result: why says why.
 func offerCompare(w io.Writer, root string, u *UploadFile, never, yes bool) (*compareResult, string) {
 	switch {
@@ -224,7 +224,7 @@ func offerCompare(w io.Writer, root string, u *UploadFile, never, yes bool) (*co
 			return nil, "no terminal to ask on"
 		}
 		fmt.Fprintln(w)
-		if !ask(in, w, "Compare the public package list with pqindex.dev?") {
+		if !ask(in, w, "Compare the public package list with pqindex.autar.ai?") {
 			return nil, "you said no"
 		}
 		fmt.Fprintln(w, "  Sends package names and versions only. No code, paths or private packages.")

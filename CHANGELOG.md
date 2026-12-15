@@ -4,6 +4,11 @@ All notable changes to the pqindex scanner. Versions follow [Semantic Versioning
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
+- The index now lives at pqindex.autar.ai. The compare goes there (`PQINDEX_COMPARE_URL` still points it elsewhere),
+  and the prompt, summary and help name it. pqindex.dev keeps answering earlier versions.
+
 ## [0.2.2] - 2026-12-15
 
 - No changes to the scanner. This release checks the release pipeline after the move to AutarInc: the Homebrew cask

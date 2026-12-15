@@ -1,8 +1,8 @@
 package main
 
-// The terminal report asks the four questions a repo's summary page on pqindex.dev asks: are we affected, what did we
+// The terminal report asks the four questions a repo's summary page on pqindex.autar.ai asks: are we affected, what did we
 // verify, what should we do now, and when will it be complete. It is drawn from this scan and, when the person said
-// yes, from the compare with pqindex.dev. pq-report.json keeps the detail.
+// yes, from the compare with pqindex.autar.ai. pq-report.json keeps the detail.
 
 import (
 	"fmt"
@@ -335,7 +335,7 @@ func printScanned(w io.Writer, r *Report, p paint) {
 	fmt.Fprintln(w, p.dim(line+"."))
 }
 
-// printReport is the summary: the four questions of a pqindex.dev summary page. c is nil when nothing was compared;
+// printReport is the summary: the four questions of a pqindex.autar.ai summary page. c is nil when nothing was compared;
 // notCompared then says why.
 func printReport(w io.Writer, r *Report, c *compareResult, notCompared string, verdict runtimeVerdict, cat *Catalog, reportPath, uploadPath string, p paint) {
 	W := width()
@@ -413,7 +413,7 @@ func printReport(w io.Writer, r *Report, c *compareResult, notCompared string, v
 			fmt.Fprintln(w, "  "+l)
 		}
 	case c == nil && r.Summary.Public > 0:
-		lines := wrap(fmt.Sprintf("Not known yet. Nothing found in what was checked here (this repo's code and runtimes), but the %d public packages are checked by comparing them with pqindex.dev, which was not done.", r.Summary.Public), W-2)
+		lines := wrap(fmt.Sprintf("Not known yet. Nothing found in what was checked here (this repo's code and runtimes), but the %d public packages are checked by comparing them with pqindex.autar.ai, which was not done.", r.Summary.Public), W-2)
 		lines[0] = p.amber("Not known yet.") + strings.TrimPrefix(lines[0], "Not known yet.")
 		for _, l := range lines {
 			fmt.Fprintln(w, "  "+l)
@@ -444,7 +444,7 @@ func printReport(w io.Writer, r *Report, c *compareResult, notCompared string, v
 	}
 	switch {
 	case c != nil:
-		line := fmt.Sprintf("compared with pqindex.dev: %d of %d public packages are in the index", c.Known, c.Total)
+		line := fmt.Sprintf("compared with pqindex.autar.ai: %d of %d public packages are in the index", c.Known, c.Total)
 		if c.Unknown > 0 {
 			line += fmt.Sprintf("; the other %d are queued to be checked", c.Unknown)
 		}
@@ -453,7 +453,7 @@ func printReport(w io.Writer, r *Report, c *compareResult, notCompared string, v
 		}
 		bullet(w, line, W, p.dim)
 	case r.Summary.Public > 0:
-		bullet(w, fmt.Sprintf("%d public packages were not compared with pqindex.dev (%s), so their status is not shown here", r.Summary.Public, notCompared), W, p.amber)
+		bullet(w, fmt.Sprintf("%d public packages were not compared with pqindex.autar.ai (%s), so their status is not shown here", r.Summary.Public, notCompared), W, p.amber)
 	}
 	var unscanned []string
 	for _, x := range r.Packages {
@@ -492,7 +492,7 @@ func printReport(w io.Writer, r *Report, c *compareResult, notCompared string, v
 		todo = append(todo, "Switch on or upgrade where a post-quantum option already exists: "+names(x, 6)+".")
 	}
 	if x := pick(func(f finding) bool { return f.kind != "code" && !f.since && f.status == "vulnerable" }); len(x) > 0 {
-		todo = append(todo, "Track the dependencies with no option yet, so you hear when they ship one (follow them on pqindex.dev): "+names(x, 6)+".")
+		todo = append(todo, "Track the dependencies with no option yet, so you hear when they ship one (follow them on pqindex.autar.ai): "+names(x, 6)+".")
 	}
 	for _, u := range undeclared {
 		todo = append(todo, "Declare the runtime version so it can be checked. "+u+".")
@@ -520,7 +520,7 @@ func printReport(w io.Writer, r *Report, c *compareResult, notCompared string, v
 	// when will it be complete?
 	h2("when will it be complete?")
 	if len(shipped) > 0 {
-		para(w, "  ", "Upgrades and switch-ons can be scheduled now. Classical-only dependencies wait on upstream: track them and their status on pqindex.dev updates when they ship an option.", W)
+		para(w, "  ", "Upgrades and switch-ons can be scheduled now. Classical-only dependencies wait on upstream: track them and their status on pqindex.autar.ai updates when they ship an option.", W)
 	} else {
 		para(w, "  ", "Nothing to schedule. Scan again after dependency changes.", W)
 	}

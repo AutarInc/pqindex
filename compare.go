@@ -1,6 +1,6 @@
 package main
 
-// Compare: the scan ends by offering to compare the public package list with pqindex.dev, which answers with each
+// Compare: the scan ends by offering to compare the public package list with pqindex.autar.ai, which answers with each
 // package's status. It sends what pq-public.json holds (public package names and versions, and inventory counts)
 // and nothing else: no code, no paths, no private packages, no repo name. When the repo is public (anyone can read
 // it without signing in), its URL goes too, so the index can scan it; a private repo's is never sent. Nothing is
@@ -25,7 +25,7 @@ func compareURL() string {
 	if u := strings.TrimSpace(os.Getenv("PQINDEX_COMPARE_URL")); u != "" {
 		return u
 	}
-	return "https://pqindex.dev/api/compare"
+	return "https://pqindex.autar.ai/api/compare"
 }
 
 type compareRequest struct {

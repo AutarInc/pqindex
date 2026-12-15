@@ -32,7 +32,7 @@ homebrew_casks:
       name: homebrew-tap
       token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
     directory: Casks
-    homepage: https://pqindex.dev
+    homepage: https://pqindex.autar.ai
     description: Find the quantum-vulnerable crypto in a repository and its dependencies
     license: MIT
     binaries: [pqindex]

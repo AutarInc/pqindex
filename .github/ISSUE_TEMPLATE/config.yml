@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/AutarInc/pqindex/security/advisories/new
     about: Please report vulnerabilities privately, as SECURITY.md describes, not in a public issue.
   - name: A package or repository status is wrong
-    url: https://pqindex.dev
-    about: Corrections to the index go through the compare on pqindex.dev.
+    url: https://pqindex.autar.ai
+    about: Corrections to the index go through the compare on pqindex.autar.ai.

@@ -92,7 +92,7 @@ func (c *Catalog) Lookup(eco, name string) *CatalogEntry {
 
 // The scanner carries only the rules it needs locally: runtimes (Go, Node.js, the JDK, OpenSSL) and their TLS
 // defaults, built in. It never downloads the package catalogue; a package's status comes from comparing the public
-// package list with pqindex.dev (compare.go), when the person chooses to.
+// package list with pqindex.autar.ai (compare.go), when the person chooses to.
 
 // loadCatalog returns the built-in rules, or a catalogue file (for tests), and records which in c.Source.
 func loadCatalog(file string) (*Catalog, error) {
