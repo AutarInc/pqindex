@@ -4,7 +4,7 @@
 
 Please report security problems privately, not in a public issue:
 
-- email **hello@pqindex.dev** with "security" in the subject, or
+- email **michael@autar.ai** with "security" in the subject, or
 - use **Report a vulnerability** on the repository's Security tab.
 
 Include what you found, how to reproduce it, and the version (`pqindex version`) or commit. You'll get a reply within
