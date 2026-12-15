@@ -11,7 +11,7 @@ import (
 	"os"
 )
 
-const releasesURL = "https://github.com/pqindex/pqindex/releases"
+const releasesURL = "https://github.com/AutarInc/pqindex/releases"
 
 var latestSeen string // from the compare answer
 

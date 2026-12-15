@@ -4,6 +4,12 @@ All notable changes to the pqindex scanner. Versions follow [Semantic Versioning
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-15
+
+- The project now lives at github.com/AutarInc/pqindex. Install with `brew install autarinc/tap/pqindex` or
+  `go install github.com/AutarInc/pqindex@latest`. The old addresses redirect, and `brew upgrade pqindex` keeps
+  working for an existing install. The new-release notice links to the new releases page.
+
 ## [0.2.0] - 2026-12-11
 
 - Go TLS: a `tlsmlkem=` setting now beats a `default=` wherever each is set, as Go merges them. A module's

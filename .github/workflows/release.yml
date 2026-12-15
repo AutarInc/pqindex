@@ -1,7 +1,7 @@
 name: release
 
 # A v* tag publishes the release: the GitHub release with its binaries and SHA256SUMS, build provenance for each
-# file, and the Homebrew cask in pqindex/homebrew-tap. Release notes are that version's section of CHANGELOG.md.
+# file, and the Homebrew cask in AutarInc/homebrew-tap. Release notes are that version's section of CHANGELOG.md.
 on:
   push:
     tags: ["v*"]

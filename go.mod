@@ -1,3 +1,3 @@
-module github.com/pqindex/pqindex
+module github.com/AutarInc/pqindex
 
 go 1.26

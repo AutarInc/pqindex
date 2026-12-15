@@ -13,17 +13,17 @@ crypto sits in your supply chain is the first step.
 With Homebrew (macOS, Linux):
 
 ```sh
-brew install pqindex/tap/pqindex
+brew install autarinc/tap/pqindex
 ```
 
 From a release (macOS, Linux, Windows): download the archive for your platform from
-[Releases](https://github.com/pqindex/pqindex/releases) and check it against `SHA256SUMS`. Each file also has
-build provenance: `gh attestation verify <file> --repo pqindex/pqindex`.
+[Releases](https://github.com/AutarInc/pqindex/releases) and check it against `SHA256SUMS`. Each file also has
+build provenance: `gh attestation verify <file> --repo AutarInc/pqindex`.
 
 With Go 1.26 or later:
 
 ```sh
-go install github.com/pqindex/pqindex@latest
+go install github.com/AutarInc/pqindex@latest
 ```
 
 `go install` puts it in `~/go/bin` (or `$GOBIN`); add that folder to your `PATH` if `pqindex` isn't found.

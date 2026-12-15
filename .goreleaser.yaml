@@ -1,6 +1,6 @@
 # Releases: pushing a v* tag runs .github/workflows/release.yml, which runs this. It builds the five targets,
-# publishes the GitHub release with SHA256SUMS, and writes the Homebrew cask to github.com/pqindex/homebrew-tap
-# (brew install pqindex/tap/pqindex). Check locally without publishing: goreleaser release --snapshot --clean
+# publishes the GitHub release with SHA256SUMS, and writes the Homebrew cask to github.com/AutarInc/homebrew-tap
+# (brew install autarinc/tap/pqindex). Check locally without publishing: goreleaser release --snapshot --clean
 version: 2
 project_name: pqindex
 
@@ -28,7 +28,7 @@ checksum:
 homebrew_casks:
   - name: pqindex
     repository:
-      owner: pqindex
+      owner: AutarInc
       name: homebrew-tap
       token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
     directory: Casks
