@@ -13,8 +13,6 @@ crypto sits in your supply chain is the first step.
 With Homebrew (macOS, Linux):
 
 ```sh
-brew tap autarinc/tap
-brew trust autarinc/tap   # Homebrew 7 and later install from a tap only once you trust it
 brew install autarinc/tap/pqindex
 ```
 
