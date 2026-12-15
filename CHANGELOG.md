@@ -4,6 +4,12 @@ All notable changes to the pqindex scanner. Versions follow [Semantic Versioning
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-15
+
+- No changes to the scanner. This release checks the release pipeline after the move to AutarInc: the Homebrew cask
+  and build provenance are written by the release job again (0.2.1's cask was written by hand and it has no
+  provenance).
+
 ## [0.2.1] - 2026-12-15
 
 - The project now lives at github.com/AutarInc/pqindex. Install with `brew install autarinc/tap/pqindex` or
