@@ -35,8 +35,10 @@ func (s *Scanner) parseCargo(dir string, hasLock bool) {
 				PrivateReason: "local crate", Manifest: man, SourceDir: dir})
 		}
 	}
-	addSpec := func(name string, spec map[string]string, version string) {
-		d := Dep{Ecosystem: "cargo", Name: name, Version: version, Direct: true, Manifest: man}
+	// dev: [dev-dependencies] build only the crate's tests, examples and benchmarks, and [build-dependencies] run
+	// only at compile time; neither ships in the crate a user installs.
+	addSpec := func(name string, spec map[string]string, version string, dev bool) {
+		d := Dep{Ecosystem: "cargo", Name: name, Version: version, Direct: true, Dev: dev, Manifest: man}
 		if spec != nil {
 			if spec["package"] != "" {
 				d.Name = spec["package"]
@@ -58,14 +60,15 @@ func (s *Scanner) parseCargo(dir string, hasLock bool) {
 	}
 	for _, t := range tables {
 		if strings.HasSuffix(t.Name, "dependencies") {
+			dev := cargoDevSection(t.Name)
 			for _, name := range t.Keys {
 				raw := t.KV[name]
 				if spec := tomlInline(raw); spec != nil {
-					addSpec(name, spec, "")
+					addSpec(name, spec, "", dev)
 				} else if strings.Contains(name, ".") { // dotted key such as foo.workspace = true
 					continue
 				} else {
-					addSpec(name, nil, tomlString(raw))
+					addSpec(name, nil, tomlString(raw), dev)
 				}
 			}
 			continue
@@ -77,7 +80,7 @@ func (s *Scanner) parseCargo(dir string, hasLock bool) {
 				for k, v := range t.KV {
 					spec[k] = tomlString(v)
 				}
-				addSpec(t.Name[i+len(sect):], spec, "")
+				addSpec(t.Name[i+len(sect):], spec, "", sect != "dependencies." && sect != "workspace.dependencies.")
 				break
 			}
 		}
@@ -90,21 +93,35 @@ func (s *Scanner) parseCargo(dir string, hasLock bool) {
 	if err != nil {
 		return
 	}
+	// Cargo.lock also lists what [dev-dependencies] pull in (a published crate ships one), without saying which is
+	// which: it goes in as a graph, so a package no production dependency reaches is dev-only (finishLockGraphs).
+	g := lockGraph{eco: "cargo", file: s.rel(lockFile)}
 	for _, t := range lt {
 		if t.Name != "package" {
 			continue
 		}
 		src := tomlString(t.KV["source"])
-		d := Dep{Ecosystem: "cargo", Name: tomlString(t.KV["name"]), Version: tomlString(t.KV["version"]),
-			exact: true, Manifest: s.rel(lockFile)}
+		p := lockPkg{name: tomlString(t.KV["name"]), version: tomlString(t.KV["version"]), dev: -1}
 		switch {
 		case src == "":
-			d.Visibility, d.PrivateReason = "private", "local crate"
+			p.private = "local crate"
 		case strings.HasPrefix(src, "git+"):
-			d.Visibility, d.PrivateReason = "private", "git dependency "+originOf(strings.SplitN(src, "#", 2)[0])
+			p.private = "git dependency " + originOf(strings.SplitN(src, "#", 2)[0])
 		case !isCratesIOSource(src):
-			d.Visibility, d.PrivateReason = "private", "registry "+originOf(strings.TrimPrefix(strings.TrimPrefix(src, "registry+"), "sparse+"))
+			p.private = "registry " + originOf(strings.TrimPrefix(strings.TrimPrefix(src, "registry+"), "sparse+"))
 		}
-		s.add(d)
+		for _, dep := range tomlArray(t.KV["dependencies"]) { // "name", "name version" or "name version (source)"
+			if f := strings.Fields(dep); len(f) > 0 {
+				p.deps = append(p.deps, f[0])
+			}
+		}
+		g.pkgs = append(g.pkgs, p)
 	}
+	s.addLockGraph(g)
+}
+
+// cargoDevSection: a [dev-dependencies] or [build-dependencies] table, also under target.'cfg(…)'.
+func cargoDevSection(name string) bool {
+	return name == "dev-dependencies" || name == "build-dependencies" ||
+		strings.HasSuffix(name, ".dev-dependencies") || strings.HasSuffix(name, ".build-dependencies")
 }

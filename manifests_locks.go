@@ -47,12 +47,20 @@ func (s *Scanner) finishLockGraphs() {
 			}
 		}
 		roots := g.roots
+		// declaredOnlyDev: the manifests name direct dependencies, every one of them dev-only (a crate with only
+		// [dev-dependencies]): nothing in the lockfile ships, rather than "unknown, so all of it ships".
+		declaredOnlyDev := false
 		if roots == nil {
+			anyDirect := false
 			for _, k := range s.order {
-				if d := s.deps[k]; d.Ecosystem == g.eco && d.Direct && !d.Dev {
-					roots = append(roots, d.Name)
+				if d := s.deps[k]; d.Ecosystem == g.eco && d.Direct {
+					anyDirect = true
+					if !d.Dev {
+						roots = append(roots, d.Name)
+					}
 				}
 			}
+			declaredOnlyDev = anyDirect && len(roots) == 0
 		}
 		hasGraph := len(adj) > 0
 		reach := map[string]bool{}
@@ -82,7 +90,7 @@ func (s *Scanner) finishLockGraphs() {
 			switch {
 			case p.dev >= 0:
 				dev = p.dev == 1
-			case hasGraph && len(roots) > 0:
+			case hasGraph && (len(roots) > 0 || declaredOnlyDev):
 				dev = !reach[normName(g.eco, p.name)]
 			}
 			d := Dep{Ecosystem: g.eco, Name: p.name, Version: p.version, exact: p.version != "", Manifest: g.file, Dev: dev}
