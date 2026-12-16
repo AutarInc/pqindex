@@ -254,7 +254,7 @@ func writeJSON(file string, v any) error {
 func itoa(n int) string { return strconv.Itoa(n) }
 
 var statusLabel = map[string]string{
-	"vulnerable": "RSA/ECC", "pq-optional": "PQ-AVAIL", "partial": "PARTIAL", "pq-ready": "PQ-READY", "clean": "no PKC", "none-found": "none found", "follows-runtime": "follows runtime", "unknown": "unknown",
+	"vulnerable": "RSA/ECC", "pq-optional": "PQ-AVAIL", "partial": "PARTIAL", "pq-ready": "PQ-READY", "clean": "no PKC", "none-found": "none found", "follows-runtime": "follows runtime", "trust-store": "trust store", "unknown": "unknown",
 }
 
 func readLines(file string) ([]string, error) {
