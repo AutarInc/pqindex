@@ -4,6 +4,12 @@ All notable changes to the pqindex scanner. Versions follow [Semantic Versioning
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-16
+
+- Where it comes from, for more ecosystems: paths are read from Gemfile.lock (Ruby), composer.lock (PHP),
+  poetry.lock (Python), packages.lock.json (.NET) and pip-compile / uv output. In a pip-compile file, only the pins
+  its comments say were asked for (`-r requirements.in`) count as direct dependencies.
+
 ## [0.4.0] - 2026-12-16
 
 - **Where it comes from.** The summary shows which of your direct dependencies bring public-key crypto in, and the

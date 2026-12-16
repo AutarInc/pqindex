@@ -14,6 +14,9 @@ import (
 var gemSpec = regexp.MustCompile(`^    ([A-Za-z0-9._-]+) \(([^)]+)\)$`)
 var gemDirect = regexp.MustCompile(`^  ([A-Za-z0-9._-]+)(!)?`)
 
+// gemRequires: a line under a spec naming what it requires ("      nio4r (~> 2.0)"), for the paths (paths.go).
+var gemRequires = regexp.MustCompile(`^      ([A-Za-z0-9._-]+)(?: \(|$)`)
+
 func (s *Scanner) parseGemfileLock(dir string) {
 	file := filepath.Join(dir, "Gemfile.lock")
 	f, err := os.Open(file)
@@ -22,14 +25,14 @@ func (s *Scanner) parseGemfileLock(dir string) {
 	}
 	defer f.Close()
 	man := s.rel(file)
-	section, remote := "", ""
+	section, remote, spec := "", "", ""
 	var added []*Dep
 	direct := map[string]bool{}
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
 		line := sc.Text()
 		if line != "" && line[0] != ' ' {
-			section, remote = strings.TrimSpace(line), ""
+			section, remote, spec = strings.TrimSpace(line), "", ""
 			continue
 		}
 		t := strings.TrimSpace(line)
@@ -43,10 +46,17 @@ func (s *Scanner) parseGemfileLock(dir string) {
 			}
 			continue
 		}
+		if r := gemRequires.FindStringSubmatch(line); r != nil {
+			if spec != "" {
+				s.addEdge("rubygems", spec, r[1])
+			}
+			continue
+		}
 		m := gemSpec.FindStringSubmatch(line)
 		if m == nil {
 			continue
 		}
+		spec = m[1]
 		d := Dep{Ecosystem: "rubygems", Name: m[1], Version: m[2], exact: true, Manifest: man}
 		switch section {
 		case "GIT":
@@ -170,10 +180,11 @@ func (s *Scanner) parseComposer(dir string, hasLock bool) {
 	type src struct{ Type, URL string }
 	var lock struct {
 		Packages, PackagesDev []struct {
-			Name    string `json:"name"`
-			Version string `json:"version"`
-			Source  src    `json:"source"`
-			Dist    src    `json:"dist"`
+			Name    string            `json:"name"`
+			Version string            `json:"version"`
+			Source  src               `json:"source"`
+			Dist    src               `json:"dist"`
+			Require map[string]string `json:"require"` // what it requires (paths.go)
 		}
 	}
 	if err := json.Unmarshal(b, &lock); err != nil {
@@ -181,6 +192,11 @@ func (s *Scanner) parseComposer(dir string, hasLock bool) {
 		return
 	}
 	for _, p := range append(lock.Packages, lock.PackagesDev...) {
+		for req := range p.Require {
+			if !isPlatformPackage(req) {
+				s.addEdge("packagist", p.Name, req)
+			}
+		}
 		d := Dep{Ecosystem: "packagist", Name: p.Name, Version: p.Version, exact: true, Manifest: s.rel(lockFile),
 			SourceDir: vendorDir(p.Name)}
 		u := p.Source.URL

@@ -499,8 +499,9 @@ func (s *Scanner) parseNugetLock(file string) {
 	}
 	var lock struct {
 		Dependencies map[string]map[string]struct {
-			Type     string `json:"type"`
-			Resolved string `json:"resolved"`
+			Type         string            `json:"type"`
+			Resolved     string            `json:"resolved"`
+			Dependencies map[string]string `json:"dependencies"` // what it requires (paths.go)
 		} `json:"dependencies"`
 	}
 	if err := json.Unmarshal(b, &lock); err != nil {
@@ -509,6 +510,9 @@ func (s *Scanner) parseNugetLock(file string) {
 	}
 	for _, pkgs := range lock.Dependencies {
 		for name, e := range pkgs {
+			for dep := range e.Dependencies {
+				s.addEdge("nuget", name, dep)
+			}
 			d := Dep{Ecosystem: "nuget", Name: name, Version: e.Resolved, exact: e.Resolved != "", Direct: e.Type == "Direct", Manifest: s.rel(file)}
 			if e.Type == "Project" {
 				d.Visibility, d.PrivateReason = "private", "local project"
