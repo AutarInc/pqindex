@@ -56,6 +56,18 @@ Then it prints a summary laid out like a repo's summary page on pqindex.autar.ai
 classical public-key crypto, which half, and the next step for each), **what did we verify?**, **what should we do
 now?** and **when will it be complete?**
 
+## Where it comes from
+
+Under the findings, the summary shows which of your direct dependencies bring each one in, and the shortest path to
+the package that actually has the crypto (`reqwest → rustls → ring`). That direct dependency is the change in your
+control: an upgrade, a setting, or a replacement. A package flagged only because something it depends on has crypto
+is named apart, not counted as a finding of its own. `pq-report.json` keeps every path.
+
+Paths come from lockfiles that record who requires whom: Cargo.lock, package-lock.json, yarn, pnpm, bun, uv,
+poetry.lock, Gemfile.lock, composer.lock, packages.lock.json and pip-compile output; and, with `--resolve`, from the
+registries and the Go module proxy. Development and test dependencies (dev-dependencies, test scope, Gemfile test
+groups, Poetry dev groups, require-dev) don't ship, so they aren't findings.
+
 ## What the statuses mean
 
 Every package has two halves: key exchange and encryption (at risk today from "harvest now, decrypt later"),
@@ -78,12 +90,14 @@ finding cites the file and line.
 - **A compare, only when you choose one.** It sends what `pq-public.json` holds: public package names and versions,
   and counts of what the scan read. No code, no file paths, no private packages, no repo name. If the repo is public
   (anyone can read it without signing in), its URL goes too, so the index can scan it; a private repo's never does.
-  pqindex.autar.ai keeps compared lists to find packages and repos it doesn't cover yet, and doesn't keep your IP address.
+  pqindex.autar.ai keeps compared lists to find packages and repos it doesn't cover yet. pqindex doesn't store your
+  IP address (the hosting provider's request logs hold it for a few days).
 - **Package names, only to fill in missing dependency trees.** When a manifest has no lockfile, the scanner asks
   the public registries (npm, PyPI, Maven Central, nuget.org, crates.io, Packagist, pub.dev) what the runtimes and
   packages it knows depend on. Any other dependency, which may be your company's own, is never sent unless you add
-  `--resolve`. Packages marked private (`--private '@acme/*'`, or from a private registry) are never sent.
-  `--no-resolve` turns this off.
+  `--resolve`. With `--resolve` it also reads each public Go module's own go.mod from proxy.golang.org, to show
+  which of your dependencies brings a finding in (Go records no dependency graph of its own). Packages marked private
+  (`--private '@acme/*'`, or from a private registry) are never sent. `--no-resolve` turns this off.
 - **Nothing about your code**, ever. `--offline` sends nothing at all.
 
 The scanner never updates itself. When a compare answer names a newer release, it ends with a one-line notice.
