@@ -15,6 +15,9 @@ import (
 
 // Report is pq-report.json (docs/contracts.md §2). It never leaves the machine.
 type Report struct {
+	// chains looks up the paths to any package after the scan (paths.go), for a summary whose statuses come from a
+	// compare; nil for a report read back from a file.
+	chains          func(eco, name string) [][]string
 	Tool            string                `json:"tool"`
 	Version         string                `json:"version"`
 	CatalogVersion  string                `json:"catalog_version"`
@@ -47,24 +50,27 @@ type Summary struct {
 }
 
 type ReportPackage struct {
-	Ecosystem     string       `json:"ecosystem"`
-	Name          string       `json:"name"`
-	Version       string       `json:"version"`            // the version that decides the status (the worst, when several)
-	Versions      []string     `json:"versions,omitempty"` // every version in the repo, oldest first, when more than one
-	Direct        bool         `json:"direct"`
-	Dev           bool         `json:"dev,omitempty"`
-	Visibility    string       `json:"visibility"`
-	PrivateReason string       `json:"private_reason,omitempty"`
-	Manifest      string       `json:"manifest"`
-	Status        string       `json:"status"`
-	Source        string       `json:"source"`
-	Algorithms    []string     `json:"algorithms"`
-	Via           []string     `json:"via"`
-	Evidence      []Evidence   `json:"evidence"`
-	TLS           []Evidence   `json:"tls,omitempty"`      // platform TLS seen in a scanned package's own code
-	Reason        string       `json:"reason,omitempty"`   // runtime rows: which version, from where, and what it means
-	Cause         string       `json:"cause,omitempty"`    // go-stdlib: version | setting | library (gotls.go)
-	Settings      []TLSSetting `json:"settings,omitempty"` // go-stdlib: cited Go TLS settings (gotls.go)
+	Ecosystem     string   `json:"ecosystem"`
+	Name          string   `json:"name"`
+	Version       string   `json:"version"`            // the version that decides the status (the worst, when several)
+	Versions      []string `json:"versions,omitempty"` // every version in the repo, oldest first, when more than one
+	Direct        bool     `json:"direct"`
+	Dev           bool     `json:"dev,omitempty"`
+	Visibility    string   `json:"visibility"`
+	PrivateReason string   `json:"private_reason,omitempty"`
+	Manifest      string   `json:"manifest"`
+	Status        string   `json:"status"`
+	Source        string   `json:"source"`
+	Algorithms    []string `json:"algorithms"`
+	Via           []string `json:"via"`
+	// Paths: for a flagged production dependency, the chains from the repo's own direct dependencies down to it
+	// (paths.go), shortest first; empty where the lockfile records no graph.
+	Paths    [][]string   `json:"paths,omitempty"`
+	Evidence []Evidence   `json:"evidence"`
+	TLS      []Evidence   `json:"tls,omitempty"`      // platform TLS seen in a scanned package's own code
+	Reason   string       `json:"reason,omitempty"`   // runtime rows: which version, from where, and what it means
+	Cause    string       `json:"cause,omitempty"`    // go-stdlib: version | setting | library (gotls.go)
+	Settings []TLSSetting `json:"settings,omitempty"` // go-stdlib: cited Go TLS settings (gotls.go)
 	// Confirm qualifies a status the scan could not prove: unconfirmed (a person has to look, or a declared range
 	// admits a fixed release) or unchecked (files the check needs were not read). Empty: the status stands.
 	Confirm       string         `json:"confirm,omitempty"`

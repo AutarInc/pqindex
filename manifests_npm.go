@@ -85,6 +85,9 @@ type lockEntry struct {
 	Resolved string `json:"resolved"`
 	Link     bool   `json:"link"`
 	Dev      bool   `json:"dev"`
+	// what it requires (paths.go); peer dependencies are the installing package's to supply, so not an edge
+	Dependencies         map[string]string `json:"dependencies"`
+	OptionalDependencies map[string]string `json:"optionalDependencies"`
 }
 
 func (s *Scanner) parseNpm(dir string, hasLock bool) {
@@ -160,6 +163,12 @@ func (s *Scanner) parseNpm(dir string, hasLock bool) {
 			name := e.Name
 			if name == "" {
 				name = key[i+len("node_modules/"):]
+			}
+			for child := range e.Dependencies {
+				s.addEdge("npm", name, child)
+			}
+			for child := range e.OptionalDependencies {
+				s.addEdge("npm", name, child)
 			}
 			d := Dep{Ecosystem: "npm", Name: name, Version: e.Version, exact: e.Version != "",
 				Direct: direct[name] && i == 0, Manifest: s.rel(lockFile), Dev: e.Dev}

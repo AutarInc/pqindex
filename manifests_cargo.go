@@ -110,6 +110,12 @@ func (s *Scanner) parseCargo(dir string, hasLock bool) {
 		case !isCratesIOSource(src):
 			p.private = "registry " + originOf(strings.TrimPrefix(strings.TrimPrefix(src, "registry+"), "sparse+"))
 		}
+		// A crate of the repo's own (no source) lists its dev-dependencies here too: what it ships comes from its
+		// Cargo.toml instead, read with their dev flags, so its lockfile entry adds no edges.
+		if src == "" {
+			g.pkgs = append(g.pkgs, p)
+			continue
+		}
 		for _, dep := range tomlArray(t.KV["dependencies"]) { // "name", "name version" or "name version (source)"
 			if f := strings.Fields(dep); len(f) > 0 {
 				p.deps = append(p.deps, f[0])

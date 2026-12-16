@@ -48,13 +48,15 @@ type Scanner struct {
 	order      []string
 	selfKey    string
 	self       *Dep
-	rootNames  map[string]bool // keys of manifests at the repo root: they are the repo itself, not deps
-	lockGraphs []lockGraph     // yarn / pnpm / bun / uv lockfiles, added after the manifests (see finishLockGraphs)
-	runtimes   []runtimeHit    // runtime versions found (Dockerfiles, .nvmrc, engines, …): see runtimes.go
-	goModules  []goModuleInfo  // every go.mod and go.work read (gotls.go)
-	goTLS      goTLSState      // Go TLS settings and main packages (gotls.go)
-	pins       []runtimePin    // TLS group and curve lists for Node, the JDK and OpenSSL (runtime_pins.go)
-	pinsUnread []string        // files a pin could sit in that could not be read
+	rootNames  map[string]bool            // keys of manifests at the repo root: they are the repo itself, not deps
+	lockGraphs []lockGraph                // yarn / pnpm / bun / uv lockfiles, added after the manifests (see finishLockGraphs)
+	edges      map[string]map[string]bool // "eco\x00parent" -> "eco\x00child" keys: who requires whom (paths.go)
+	trees      []map[string]string        // shortest-path trees from each direct production dependency (paths.go)
+	runtimes   []runtimeHit               // runtime versions found (Dockerfiles, .nvmrc, engines, …): see runtimes.go
+	goModules  []goModuleInfo             // every go.mod and go.work read (gotls.go)
+	goTLS      goTLSState                 // Go TLS settings and main packages (gotls.go)
+	pins       []runtimePin               // TLS group and curve lists for Node, the JDK and OpenSSL (runtime_pins.go)
+	pinsUnread []string                   // files a pin could sit in that could not be read
 }
 
 // Directories never searched for manifests (dependency trees and build output).

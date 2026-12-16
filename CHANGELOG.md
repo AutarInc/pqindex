@@ -4,6 +4,17 @@ All notable changes to the pqindex scanner. Versions follow [Semantic Versioning
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-16
+
+- **Where it comes from.** The summary shows which of your direct dependencies bring public-key crypto in, and the
+  shortest path to each package that has it (`reqwest → rustls → ring`). `pq-report.json` keeps every path, under
+  `paths` on each flagged dependency. Paths come from lockfiles that record a dependency graph (Cargo.lock,
+  package-lock.json, yarn, pnpm, bun, uv) and from registry resolution; go.mod, Gemfile.lock, poetry.lock and
+  composer.lock don't record one yet.
+- **Root causes, not chains.** A package flagged only because one of its dependencies has crypto (no algorithm of its
+  own) is named under the findings table instead of as a finding of its own.
+- Rust: a workspace's own crates no longer bring in their dev-dependencies through Cargo.lock.
+
 ## [0.3.1] - 2026-12-16
 
 - Rust: `[dev-dependencies]` and `[build-dependencies]` no longer count as shipped, and a `Cargo.lock` is read as a

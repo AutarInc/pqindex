@@ -99,6 +99,7 @@ func (s *Scanner) resolveRegistry(eco, label string, directs []regReq, pick func
 			}
 			for _, d := range res.deps {
 				d.dev = r.dev
+				s.addEdge(eco, name, d.name)
 				next = append(next, d)
 			}
 		}

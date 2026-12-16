@@ -212,7 +212,11 @@ func (s *Scanner) resolveMaven(directs []*Dep) bool {
 					continue
 				}
 				ga := d.GroupID + ":" + d.ArtifactID
-				if resolved[ga] || excluded(n.excl, d.GroupID, d.ArtifactID) {
+				if excluded(n.excl, d.GroupID, d.ArtifactID) {
+					continue
+				}
+				s.addEdge("maven", n.ga, ga)
+				if resolved[ga] {
 					continue
 				}
 				v := d.Version

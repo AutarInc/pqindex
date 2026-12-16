@@ -94,3 +94,20 @@ func TestCargoOnlyDevDependencies(t *testing.T) {
 		}
 	}
 }
+
+// A workspace's own crates list their dev-dependencies in Cargo.lock too; those don't ship.
+func TestCargoWorkspaceMemberDevDependencies(t *testing.T) {
+	lock := "version = 4\n\n[[package]]\nname = \"axum\"\nversion = \"0.8.0\"\ndependencies = [\"bytes\", \"reqwest\"]\n\n" +
+		"[[package]]\nname = \"bytes\"\nversion = \"1.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n" +
+		"[[package]]\nname = \"reqwest\"\nversion = \"0.12.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\ndependencies = [\"rustls\"]\n\n" +
+		"[[package]]\nname = \"rustls\"\nversion = \"0.23.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n"
+	r := scanDir(t, writeFiles(t, map[string]string{
+		"Cargo.toml":      "[workspace]\nmembers = [\"axum\"]\n",
+		"Cargo.lock":      lock,
+		"axum/Cargo.toml": "[package]\nname = \"axum\"\nversion = \"0.8.0\"\n[dependencies]\nbytes = \"1\"\n[dev-dependencies]\nreqwest = \"0.12\"\n"}))
+	for name, dev := range map[string]bool{"bytes": false, "reqwest": true, "rustls": true} {
+		if p := find(r, "cargo", name); p == nil || p.Dev != dev {
+			t.Errorf("%s: want dev %v, got %+v", name, dev, p)
+		}
+	}
+}

@@ -217,7 +217,10 @@ func (s *Scanner) classify() *Report {
 		pkgs = append(pkgs, rp)
 	}
 	s.proveClean(pkgs)
-	return buildReport(s, pkgs)
+	s.annotatePaths(pkgs)
+	rep := buildReport(s, pkgs)
+	rep.chains = s.chainsTo
+	return rep
 }
 
 // proveClean applies the site's NO PKC rule: "nothing found" only becomes "no public-key crypto" when the absence is

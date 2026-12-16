@@ -47,3 +47,32 @@ func TestReportWithoutCompareSaysNotKnown(t *testing.T) {
 		t.Errorf("want not known yet, why, and how to compare:\n%s", s)
 	}
 }
+
+// A flagged package with no algorithm of its own only passes its status along: it is named under the table, not in it.
+func TestReportNamesPassAlongPackagesApart(t *testing.T) {
+	r := &Report{Version: "dev", Repo: ReportRepo{Name: "app"}, Coverage: Coverage{Ecosystems: map[string]*EcoCoverage{"cargo": {Manifests: 1, Locked: 1}}},
+		Summary: Summary{Total: 2, Public: 2},
+		Packages: []ReportPackage{
+			{Ecosystem: "cargo", Name: "reqwest", Version: "0.12.0", Direct: true, Visibility: "public", Status: "unknown"},
+			{Ecosystem: "cargo", Name: "ring", Version: "0.17.0", Visibility: "public", Status: "unknown"},
+		}}
+	r.chains = func(eco, name string) [][]string {
+		if name == "ring" {
+			return [][]string{{"reqwest", "rustls", "ring"}}
+		}
+		return [][]string{{name}}
+	}
+	var c compareResult
+	json.Unmarshal([]byte(`{"total":2,"known":2,"attention":[
+		{"ecosystem":"cargo","name":"reqwest","version":"0.12.0","status":"vulnerable","algorithms":[],"halves":{"kex":"classical"}},
+		{"ecosystem":"cargo","name":"ring","version":"0.17.0","status":"vulnerable","algorithms":["EdDSA"],"halves":{"kex":"classical"}}]}`), &c)
+	var out bytes.Buffer
+	printReport(&out, r, &c, "", nil, nil, "r.json", "p.json", false)
+	s := out.String()
+	for _, want := range []string{"This repo has 1 finding", "only because they depend on the packages above", "own): reqwest.",
+		"WHERE IT COMES FROM", "reqwest → rustls → ring"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q in:\n%s", want, s)
+		}
+	}
+}

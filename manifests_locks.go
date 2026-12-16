@@ -44,6 +44,7 @@ func (s *Scanner) finishLockGraphs() {
 			k := normName(g.eco, p.name)
 			for _, d := range p.deps {
 				adj[k] = append(adj[k], normName(g.eco, d))
+				s.addEdge(g.eco, p.name, d)
 			}
 		}
 		roots := g.roots

@@ -95,6 +95,17 @@ type finding struct {
 	halves                  map[string]string
 	where, next             string
 	since                   bool // a post-quantum option exists: an upgrade or a switch-on
+	// passes: a dependency with no public-key crypto of its own, flagged only because one of its dependencies has
+	// some ("Inherits …" in the index). chains: how the repo's own direct dependencies reach it (paths.go).
+	passes bool
+	chains [][]string
+}
+
+// inherits: flagged with no public-key algorithm of its own, so the status comes from a dependency ("Inherits …" on
+// its page). The index fills in algorithms for every package whose own code it found crypto in.
+// A list that is missing altogether (an older index answer) says nothing either way.
+func inherits(algorithms []string, _ string) bool {
+	return algorithms != nil && len(algorithms) == 0
 }
 
 var attentionStatus = map[string]bool{"vulnerable": true, "pq-optional": true, "partial": true}
@@ -140,6 +151,16 @@ func collectFindings(r *Report, c *compareResult, cat *Catalog, verdict runtimeV
 		local[findingKey(pkgs[i].Ecosystem, pkgs[i].Name)] = &pkgs[i]
 	}
 	seen := map[string]bool{}
+	type att struct {
+		algorithms []string
+		pqPath     string
+	}
+	attention := map[string]att{}
+	if c != nil {
+		for _, a := range c.Attention {
+			attention[findingKey(a.Ecosystem, a.Name)] = att{a.Algorithms, a.PQPath}
+		}
+	}
 	followers := map[string]int{} // runtime row key → packages whose TLS key exchange is that runtime's
 	if c != nil && verdict != nil {
 		for _, f := range c.Runtime {
@@ -217,6 +238,12 @@ func collectFindings(r *Report, c *compareResult, cat *Catalog, verdict runtimeV
 			f.next = "Ours to change: move this call to a post-quantum or hybrid scheme when the library it uses offers one."
 		default:
 			f.kind = "dependency"
+			f.chains = p.Paths
+			if a, ok := attention[k]; ok { // the compare's answer is the index's current one
+				f.passes = inherits(a.algorithms, a.pqPath)
+			} else if e != nil {
+				f.passes = inherits(e.Algorithms, e.PQPath)
+			}
 			f.where = relation(p.Direct, p.Version) + " · " + p.reason
 			below := since != "" && p.Status == "vulnerable"
 			f.next, f.since = nextStep(p.Status, since, below, path), since != "" || p.Status == "pq-optional"
@@ -233,7 +260,11 @@ func collectFindings(r *Report, c *compareResult, cat *Catalog, verdict runtimeV
 				continue
 			}
 			seen[k] = true
-			f := finding{key: k, name: a.Name, status: a.Status, kind: "dependency", direct: a.Direct, shipped: true, halves: a.Halves}
+			f := finding{key: k, name: a.Name, status: a.Status, kind: "dependency", direct: a.Direct, shipped: true, halves: a.Halves,
+				passes: inherits(a.Algorithms, a.PQPath)}
+			if r.chains != nil {
+				f.chains = r.chains(a.Ecosystem, a.Name)
+			}
 			if p := local[k]; p != nil {
 				f.direct, f.shipped = p.Direct, !p.Dev
 			}
@@ -340,11 +371,14 @@ func printScanned(w io.Writer, r *Report, p paint) {
 func printReport(w io.Writer, r *Report, c *compareResult, notCompared string, verdict runtimeVerdict, cat *Catalog, reportPath, uploadPath string, p paint) {
 	W := width()
 	fs, undeclared := collectFindings(r, c, cat, verdict)
-	var shipped, notShipped []finding
+	var shipped, notShipped, passing []finding
 	for _, f := range fs {
-		if f.shipped {
+		switch {
+		case f.shipped && f.passes:
+			passing = append(passing, f) // named under the table: the packages above are the cause
+		case f.shipped:
 			shipped = append(shipped, f)
-		} else {
+		default:
 			notShipped = append(notShipped, f)
 		}
 	}
@@ -402,6 +436,11 @@ func printReport(w io.Writer, r *Report, c *compareResult, notCompared string, v
 		}
 		fmt.Fprintln(w)
 		printFindings(w, shipped, p, W)
+		if len(passing) > 0 {
+			fmt.Fprintln(w)
+			para(w, "  ", fmt.Sprintf("Also flagged, but only because they depend on the packages above (no public-key crypto of their own): %s.", names(passing, 8)), W)
+		}
+		printSupplyChain(w, shipped, p, W)
 		if len(notShipped) > 0 {
 			fmt.Fprintln(w)
 			para(w, "  ", "Not shipped (tests or development tooling only): "+names(notShipped, 12)+".", W)
@@ -622,4 +661,68 @@ func confidence(c Coverage) (level, why string) {
 		return "low", strings.Join(gaps, "; ") + "."
 	}
 	return "medium", strings.Join(gaps, "; ") + "."
+}
+
+// printSupplyChain: which of the repo's own direct dependencies bring the dependency findings in, the shortest path
+// for each; the change in the repo's control is at that direct dependency. Ten lines at most.
+func printSupplyChain(w io.Writer, fs []finding, p paint, W int) {
+	type item struct {
+		f     finding
+		chain []string
+	}
+	groups := map[string][]item{}
+	var order []string
+	for _, f := range fs {
+		if f.kind != "dependency" || len(f.chains) == 0 {
+			continue
+		}
+		for _, ch := range f.chains {
+			if _, ok := groups[ch[0]]; !ok {
+				order = append(order, ch[0])
+			}
+			groups[ch[0]] = append(groups[ch[0]], item{f, ch})
+		}
+	}
+	// Direct dependencies that are findings themselves and bring in nothing else say nothing new.
+	var lines, heads []string
+	sort.SliceStable(order, func(i, j int) bool { return len(groups[order[i]]) > len(groups[order[j]]) })
+	for _, d := range order {
+		items := groups[d]
+		if len(items) == 1 && len(items[0].chain) == 1 {
+			continue
+		}
+		var parts []string
+		for _, it := range items {
+			if len(it.chain) == 1 {
+				parts = append(parts, "itself")
+			} else {
+				parts = append(parts, strings.Join(it.chain[1:], " → "))
+			}
+		}
+		more := ""
+		if len(parts) > 3 {
+			more = fmt.Sprintf(" and %d more", len(parts)-3)
+			parts = parts[:3]
+		}
+		lines = append(lines, fmt.Sprintf("%s → %s%s", d, strings.Join(parts, "; "), more))
+		heads = append(heads, d)
+	}
+	if len(lines) == 0 {
+		return
+	}
+	fmt.Fprintln(w)
+	fmt.Fprintf(w, "  %s\n", p.dim("WHERE IT COMES FROM: your direct dependency → what it brings in"))
+	for i, l := range lines {
+		if i == 10 {
+			fmt.Fprintf(w, "  %s\n", p.dim(fmt.Sprintf("… and %d more direct dependencies (pq-report.json has every path)", len(lines)-10)))
+			break
+		}
+		for j, x := range wrap(l, W-4) {
+			if j == 0 {
+				fmt.Fprintln(w, "  "+p.bold(heads[i])+strings.TrimPrefix(x, heads[i]))
+			} else {
+				fmt.Fprintln(w, "      "+x)
+			}
+		}
+	}
 }
