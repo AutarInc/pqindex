@@ -211,6 +211,7 @@ func (s *Scanner) Run() *Report {
 		}
 		if names["Pipfile.lock"] {
 			s.parsePipfileLock(filepath.Join(dir, "Pipfile.lock"))
+			s.parsePipfile(dir)
 			s.noteManifest("pypi", filepath.Join(dir, "Pipfile.lock"), true)
 		}
 		if names["packages.lock.json"] {
@@ -337,6 +338,9 @@ func (s *Scanner) Run() *Report {
 	}
 	if s.Resolve && s.goImports != nil {
 		s.goGraph() // Go's paths: each module's own go.mod from the module proxy (paths_go.go)
+	}
+	if s.Resolve {
+		s.flatLockEdges() // Pipfile.lock and Gradle lockfiles: each pin's own requirements (paths_flat.go)
 	}
 	if s.Resolve || s.ResolveKnown {
 		s.resolveUnlocked() // after the private marking: private names never leave the machine

@@ -11,7 +11,7 @@ func TestGoPathsFromTheModuleProxy(t *testing.T) {
 	t.Setenv("PQINDEX_CACHE_DIR", t.TempDir())
 	srv, _ := registryServer(t, map[string]string{
 		"/github.com/!azure/azure-sdk-for-go/sdk/azidentity/@v/v1.8.0.mod": "module github.com/Azure/azure-sdk-for-go/sdk/azidentity\n\nrequire (\n\tgithub.com/golang-jwt/jwt/v5 v5.2.1\n\tgolang.org/x/net v0.30.0 // indirect\n)\n",
-		"/github.com/golang-jwt/jwt/v5/@v/v5.2.1.mod":                       "module github.com/golang-jwt/jwt/v5\n\ngo 1.18\n",
+		"/github.com/golang-jwt/jwt/v5/@v/v5.2.1.mod":                      "module github.com/golang-jwt/jwt/v5\n\ngo 1.18\n",
 	})
 	old := goProxyBase
 	goProxyBase = srv.URL + "/"

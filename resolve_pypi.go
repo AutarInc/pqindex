@@ -84,6 +84,7 @@ func (s *Scanner) resolvePyPI(directs []*Dep) bool {
 				if m == nil || (m[4] != "" && !markerTrue(m[4])) {
 					continue
 				}
+				s.addEdge("pypi", r.name, m[1]) // paths.go
 				next = append(next, pyReq{m[1], strings.TrimSpace(m[3]), r.dev})
 			}
 		}

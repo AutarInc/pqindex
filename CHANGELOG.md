@@ -4,6 +4,12 @@ All notable changes to the pqindex scanner. Versions follow [Semantic Versioning
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-16
+
+- Paths for Pipenv and Gradle: the Pipfile now says which packages are direct (Pipfile.lock doesn't), and with
+  `--resolve` each pin in Pipfile.lock or a Gradle lockfile gets its edges from its own PyPI metadata or Maven POM.
+  Requirements files resolved from PyPI record their paths too.
+
 ## [0.4.2] - 2026-12-16
 
 - Fewer false findings: crypto names in comments, in benchmarks (`benches/`), in generated bindings and tables
