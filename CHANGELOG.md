@@ -4,6 +4,14 @@ All notable changes to the pqindex scanner. Versions follow [Semantic Versioning
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-16
+
+- Rust: `[dev-dependencies]` and `[build-dependencies]` no longer count as shipped, and a `Cargo.lock` is read as a
+  dependency graph, so what only tests and builds pull in is marked dev-only. Before, a crate's test dependencies
+  (reqwest under syn, for example) could make it, and everything depending on it, RSA/ECC.
+- Maven: test, provided and system scope dependencies no longer count as shipped.
+- A manifest that declares only dev dependencies now marks everything in its lockfile dev-only.
+
 ## [0.3.0] - 2026-12-15
 
 - The index now lives at pqindex.autar.ai. The compare goes there (`PQINDEX_COMPARE_URL` still points it elsewhere),
