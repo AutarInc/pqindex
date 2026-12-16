@@ -1,6 +1,12 @@
 package main
 
-import "sort"
+import (
+	"path"
+	"sort"
+)
+
+// graphLock: lockfiles markUnreachableDev can follow.
+var graphLock = map[string]bool{"Gemfile.lock": true, "poetry.lock": true, "composer.lock": true}
 
 // The supply chain: which of the repo's own direct dependencies bring each flagged package in, and through what.
 // Edges come from wherever the scan sees one package require another: lockfiles that carry a graph (Cargo.lock,
@@ -27,6 +33,46 @@ func (s *Scanner) addEdge(eco, parent, child string) {
 		s.edges[p] = m
 	}
 	m[c] = true
+}
+
+// markUnreachableDev: in an ecosystem whose lockfile records who requires whom but not what is for development
+// (Gemfile.lock, poetry.lock), a locked package that no production direct dependency reaches is dev-only.
+func (s *Scanner) markUnreachableDev(eco string) {
+	var roots []string
+	anyDev := false
+	for _, k := range s.order {
+		if d := s.deps[k]; d.Ecosystem == eco && d.Direct {
+			if d.Dev {
+				anyDev = true
+			} else {
+				roots = append(roots, k)
+			}
+		}
+	}
+	if !anyDev || len(s.edges) == 0 { // nothing declared dev-only: nothing to tell apart
+		return
+	}
+	reach := map[string]bool{}
+	queue := append([]string(nil), roots...)
+	for _, r := range roots {
+		reach[r] = true
+	}
+	for len(queue) > 0 {
+		k := queue[0]
+		queue = queue[1:]
+		for c := range s.edges[k] {
+			if !reach[c] {
+				reach[c] = true
+				queue = append(queue, c)
+			}
+		}
+	}
+	for _, k := range s.order {
+		// Only packages from a lockfile that records the graph: a flat one (Pipfile.lock) has no edges to follow.
+		if d := s.deps[k]; d.Ecosystem == eco && !d.Direct && !reach[k] && d.Visibility == "public" && graphLock[path.Base(d.Manifest)] {
+			d.Dev = true
+		}
+	}
 }
 
 func flagged(status string) bool {

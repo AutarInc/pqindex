@@ -267,11 +267,16 @@ func (s *Scanner) proveClean(pkgs []ReportPackage) {
 }
 
 func (s *Scanner) applyScan(rp *ReportPackage, d *Dep) {
-	skip, limit, published := skipDirs, int64(maxFileBytes), false
+	skip, limit, published, self := skipDirs, int64(maxFileBytes), false, ""
 	if s.As != "" && d == s.self {
 		skip, limit, published = packageSkipDirs, packageFileBytes, true
+		_, nv, _ := strings.Cut(s.As, ":")
+		if i := strings.LastIndex(nv, "@"); i > 0 {
+			nv = nv[:i]
+		}
+		self = nv
 	}
-	res := scanSourceWith(s.Root, d.SourceDir, skip, limit, published)
+	res := scanSourceSelf(s.Root, d.SourceDir, skip, limit, published, self)
 	rp.Status = res.Status()
 	rp.Source = "local-scan"
 	rp.Algorithms = res.Algorithms()

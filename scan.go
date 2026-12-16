@@ -21,6 +21,9 @@ type Dep struct {
 	Manifest      string // relative to the scan root
 	SourceDir     string // absolute; "" when no local source is known
 	Dev           bool   // only ever seen as a development dependency
+	// devUnknown: from a lockfile that doesn't record what is for development (poetry.lock, Gemfile.lock): it never
+	// overrides what a manifest said, and markUnreachableDev decides the rest from the graph.
+	devUnknown bool
 }
 
 // Scanner holds one scan's state.
@@ -100,7 +103,13 @@ func (s *Scanner) add(d Dep) *Dep {
 	if d.Direct {
 		ex.Direct = true
 	}
-	ex.Dev = ex.Dev && d.Dev // a package used outside development anywhere is not dev-only
+	switch {
+	case d.devUnknown: // says nothing either way
+	case ex.devUnknown:
+		ex.Dev, ex.devUnknown = d.Dev, false
+	default:
+		ex.Dev = ex.Dev && d.Dev // a package used outside development anywhere is not dev-only
+	}
 	if (d.exact && !ex.exact) || (ex.Version == "" && d.Version != "") {
 		ex.Version, ex.exact, ex.Manifest = d.Version, d.exact, d.Manifest
 	}
@@ -323,6 +332,9 @@ func (s *Scanner) Run() *Report {
 		}
 	}
 	s.markDevOnly()
+	for _, eco := range []string{"rubygems", "pypi", "packagist"} {
+		s.markUnreachableDev(eco)
+	}
 	if s.Resolve || s.ResolveKnown {
 		s.resolveUnlocked() // after the private marking: private names never leave the machine
 	}

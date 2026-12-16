@@ -62,3 +62,31 @@ func TestPipCompileDirectFromVia(t *testing.T) {
 		t.Errorf("pyjwt is only pulled in by msal: %+v", p)
 	}
 }
+
+// Test-only gems, Poetry dev groups and require-dev don't ship, nor do the packages only they pull in.
+func TestDevGroupsAndWhatOnlyTheyPullIn(t *testing.T) {
+	ruby := scanDir(t, writeFiles(t, map[string]string{
+		"Gemfile": "source 'https://rubygems.org'\ngem 'rails'\ngroup :development, :test do\n  gem 'rspec-rails'\nend\ngem 'webmock', group: :test\n",
+		"Gemfile.lock": "GEM\n  remote: https://rubygems.org/\n  specs:\n    rails (7.1.0)\n      activesupport\n    activesupport (7.1.0)\n" +
+			"    rspec-rails (6.1.0)\n      rspec-core\n    rspec-core (3.13.0)\n    webmock (3.23.0)\n      addressable\n    addressable (2.8.6)\n\n" +
+			"DEPENDENCIES\n  rails\n  rspec-rails\n  webmock\n"}))
+	for name, dev := range map[string]bool{"rails": false, "activesupport": false, "rspec-rails": true, "rspec-core": true, "webmock": true, "addressable": true} {
+		if p := find(ruby, "rubygems", name); p == nil || p.Dev != dev {
+			t.Errorf("ruby %s: want dev %v, got %+v", name, dev, p)
+		}
+	}
+	py := scanDir(t, writeFiles(t, map[string]string{
+		"pyproject.toml": "[tool.poetry]\nname = \"app\"\nversion = \"0.1.0\"\n[tool.poetry.dependencies]\npython = \"^3.11\"\nrequests = \"^2\"\n[tool.poetry.group.dev.dependencies]\npytest = \"^8\"\n",
+		"poetry.lock": "[[package]]\nname = \"requests\"\nversion = \"2.31.0\"\n[package.dependencies]\nurllib3 = \">=1.21\"\n\n[[package]]\nname = \"urllib3\"\nversion = \"2.2.0\"\n\n" +
+			"[[package]]\nname = \"pytest\"\nversion = \"8.0.0\"\n[package.dependencies]\npluggy = \">=1.0\"\n\n[[package]]\nname = \"pluggy\"\nversion = \"1.4.0\"\n"}))
+	for name, dev := range map[string]bool{"requests": false, "urllib3": false, "pytest": true, "pluggy": true} {
+		if p := find(py, "pypi", name); p == nil || p.Dev != dev {
+			t.Errorf("poetry %s: want dev %v, got %+v", name, dev, p)
+		}
+	}
+	pipenv := scanDir(t, writeFiles(t, map[string]string{
+		"Pipfile.lock": `{"default":{"requests":{"version":"==2.31.0"},"urllib3":{"version":"==2.2.0"}},"develop":{"pytest":{"version":"==8.0.0"}}}`}))
+	if p := find(pipenv, "pypi", "urllib3"); p == nil || p.Dev {
+		t.Errorf("a flat Pipfile.lock's default packages ship: %+v", p)
+	}
+}

@@ -276,7 +276,9 @@ func (s *Scanner) parsePyproject(dir string) {
 					continue
 				}
 				raw := t.KV[name]
-				d := Dep{Ecosystem: "pypi", Name: name, Direct: true, Manifest: s.rel(file)}
+				// Groups other than main (dev, test, docs, lint) and the old dev-dependencies are for working on it.
+				dev := t.Name == "tool.poetry.dev-dependencies" || strings.HasPrefix(t.Name, "tool.poetry.group.") && t.Name != "tool.poetry.group.main.dependencies"
+				d := Dep{Ecosystem: "pypi", Name: name, Direct: true, Dev: dev, Manifest: s.rel(file)}
 				if spec := tomlInline(raw); spec != nil {
 					d.Version = spec["version"]
 					switch {
@@ -325,7 +327,7 @@ func (s *Scanner) parsePoetryLock(dir string) {
 		case "package":
 			lastName = tomlString(t.KV["name"])
 			last = s.add(Dep{Ecosystem: "pypi", Name: tomlString(t.KV["name"]), Version: tomlString(t.KV["version"]),
-				exact: true, Manifest: s.rel(file), SourceDir: sitePackagesDir(dir, s.Root, tomlString(t.KV["name"]))})
+				exact: true, devUnknown: true, Manifest: s.rel(file), SourceDir: sitePackagesDir(dir, s.Root, tomlString(t.KV["name"]))})
 		case "package.source":
 			if last == nil {
 				continue

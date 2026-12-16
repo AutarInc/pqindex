@@ -17,7 +17,77 @@ var gemDirect = regexp.MustCompile(`^  ([A-Za-z0-9._-]+)(!)?`)
 // gemRequires: a line under a spec naming what it requires ("      nio4r (~> 2.0)"), for the paths (paths.go).
 var gemRequires = regexp.MustCompile(`^      ([A-Za-z0-9._-]+)(?: \(|$)`)
 
+// devGemGroups: Bundler groups for working on a project, not running it.
+var devGemGroups = map[string]bool{"development": true, "test": true, "dev": true, "ci": true, "lint": true, "rubocop": true,
+	"debug": true, "docs": true, "doc": true, "tools": true, "benchmark": true, "benchmarks": true, "spec": true, "local": true}
+
+var (
+	gemLine     = regexp.MustCompile(`^\s*gem\s+["']([A-Za-z0-9._-]+)["'](.*)$`)
+	gemGroupOpt = regexp.MustCompile(`(?:group|groups):?\s*(?:=>\s*)?(\[[^\]]*\]|:[A-Za-z_]+)`)
+	groupBlock  = regexp.MustCompile(`^\s*group\s+(.+?)\s+do\b`)
+	symbol      = regexp.MustCompile(`:([A-Za-z_]+)`)
+	blockOpen   = regexp.MustCompile(`\bdo\b(\s*\|[^|]*\|)?\s*$`)
+)
+
+// gemfileDevGems reads the Gemfile next to a Gemfile.lock: the gems declared only in development or test groups
+// (group :development, :test do … end, or gem "x", group: :test). The lockfile doesn't say.
+func gemfileDevGems(dir string) map[string]bool {
+	b, err := os.ReadFile(filepath.Join(dir, "Gemfile"))
+	if err != nil {
+		return nil
+	}
+	devOnly := func(groups string) bool {
+		syms := symbol.FindAllStringSubmatch(groups, -1)
+		if len(syms) == 0 {
+			return false
+		}
+		for _, m := range syms {
+			if !devGemGroups[strings.ToLower(m[1])] {
+				return false
+			}
+		}
+		return true
+	}
+	out := map[string]bool{}
+	var stack []bool // one per open do-block: whether it is a dev group
+	inDev := func() bool {
+		for _, d := range stack {
+			if d {
+				return true
+			}
+		}
+		return false
+	}
+	for _, line := range strings.Split(string(b), "\n") {
+		t := strings.TrimSpace(line)
+		if t == "" || strings.HasPrefix(t, "#") {
+			continue
+		}
+		if m := groupBlock.FindStringSubmatch(t); m != nil {
+			stack = append(stack, devOnly(m[1]))
+			continue
+		}
+		if m := gemLine.FindStringSubmatch(t); m != nil {
+			dev := inDev()
+			if g := gemGroupOpt.FindStringSubmatch(m[2]); g != nil {
+				dev = dev || devOnly(g[1])
+			}
+			if prev, seen := out[strings.ToLower(m[1])]; !seen || prev {
+				out[strings.ToLower(m[1])] = dev // declared outside a dev group anywhere: it ships
+			}
+			continue
+		}
+		if t == "end" && len(stack) > 0 {
+			stack = stack[:len(stack)-1]
+		} else if blockOpen.MatchString(t) {
+			stack = append(stack, false) // platforms, source, install_if, git blocks: not a group
+		}
+	}
+	return out
+}
+
 func (s *Scanner) parseGemfileLock(dir string) {
+	devGems := gemfileDevGems(dir)
 	file := filepath.Join(dir, "Gemfile.lock")
 	f, err := os.Open(file)
 	if err != nil {
@@ -57,7 +127,7 @@ func (s *Scanner) parseGemfileLock(dir string) {
 			continue
 		}
 		spec = m[1]
-		d := Dep{Ecosystem: "rubygems", Name: m[1], Version: m[2], exact: true, Manifest: man}
+		d := Dep{Ecosystem: "rubygems", Name: m[1], Version: m[2], exact: true, Manifest: man, devUnknown: true}
 		switch section {
 		case "GIT":
 			d.Visibility, d.PrivateReason = "private", "git dependency "+originOf(remote)
@@ -78,6 +148,9 @@ func (s *Scanner) parseGemfileLock(dir string) {
 	for _, d := range added {
 		if direct[d.Name] {
 			d.Direct = true
+			if devGems[strings.ToLower(d.Name)] {
+				d.Dev = true
+			}
 		}
 	}
 }
@@ -161,12 +234,12 @@ func (s *Scanner) parseComposer(dir string, hasLock bool) {
 		}
 		return ""
 	}
-	for _, m := range []map[string]string{c.Require, c.RequireDev} {
+	for i, m := range []map[string]string{c.Require, c.RequireDev} {
 		for name, v := range m {
 			if isPlatformPackage(name) {
 				continue
 			}
-			s.add(Dep{Ecosystem: "packagist", Name: name, Version: v, Direct: true, Manifest: man, SourceDir: vendorDir(name)})
+			s.add(Dep{Ecosystem: "packagist", Name: name, Version: v, Direct: true, Dev: i == 1, Manifest: man, SourceDir: vendorDir(name)})
 		}
 	}
 	if !hasLock {
@@ -191,14 +264,16 @@ func (s *Scanner) parseComposer(dir string, hasLock bool) {
 		s.Warn("could not read " + s.rel(lockFile) + ": " + err.Error())
 		return
 	}
-	for _, p := range append(lock.Packages, lock.PackagesDev...) {
+	devCount := len(lock.PackagesDev)
+	for i, p := range append(lock.Packages, lock.PackagesDev...) {
+		dev := i >= len(lock.Packages) && devCount > 0 // composer.lock's packages-dev: installed only with --dev
 		for req := range p.Require {
 			if !isPlatformPackage(req) {
 				s.addEdge("packagist", p.Name, req)
 			}
 		}
 		d := Dep{Ecosystem: "packagist", Name: p.Name, Version: p.Version, exact: true, Manifest: s.rel(lockFile),
-			SourceDir: vendorDir(p.Name)}
+			SourceDir: vendorDir(p.Name), Dev: dev}
 		u := p.Source.URL
 		if u == "" {
 			u = p.Dist.URL
