@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -35,6 +36,11 @@ func readGoMod(file string) (*goMod, error) {
 		return nil, err
 	}
 	defer f.Close()
+	return parseGoMod(f)
+}
+
+// parseGoMod reads a go.mod (or go.work) from r: a file, or a module's go.mod from the module proxy.
+func parseGoMod(f io.Reader) (*goMod, error) {
 	gm := &goMod{Replaces: map[string]string{}}
 	block := ""
 	n := 0

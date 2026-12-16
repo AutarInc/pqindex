@@ -335,6 +335,9 @@ func (s *Scanner) Run() *Report {
 	for _, eco := range []string{"rubygems", "pypi", "packagist"} {
 		s.markUnreachableDev(eco)
 	}
+	if s.Resolve && s.goImports != nil {
+		s.goGraph() // Go's paths: each module's own go.mod from the module proxy (paths_go.go)
+	}
 	if s.Resolve || s.ResolveKnown {
 		s.resolveUnlocked() // after the private marking: private names never leave the machine
 	}

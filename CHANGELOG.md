@@ -4,6 +4,16 @@ All notable changes to the pqindex scanner. Versions follow [Semantic Versioning
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-16
+
+- Fewer false findings: crypto names in comments, in benchmarks (`benches/`), in generated bindings and tables
+  (windows-sys, OID registries), in Rust constant declarations and `#[cfg(test)]` modules, and post-quantum names
+  alone in a list no longer count as a package's own crypto. A package's own tests and benchmarks still count where
+  they use the package itself (that is how p256 or ed25519-dalek show what they provide).
+- Development dependencies: Gemfile `:development`/`:test` groups, Poetry groups other than `main`, and Composer
+  `require-dev` / `packages-dev` no longer count as shipped, nor does what only they pull in.
+- Go: with `--resolve`, paths for Go modules, from each module's own go.mod on proxy.golang.org.
+
 ## [0.4.1] - 2026-12-16
 
 - Where it comes from, for more ecosystems: paths are read from Gemfile.lock (Ruby), composer.lock (PHP),
