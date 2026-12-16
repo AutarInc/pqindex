@@ -13,7 +13,20 @@ import (
 //   - Go: go.mod has no test or tool section, so a direct requirement that no non-test .go file imports is dev-only.
 //   - A published PyPI package: PKG-INFO / METADATA list what it installs; requirements files shipped in the sdist are
 //     for its developers.
+//   - Any published package (--as): only its root manifest says what it installs. A package.json, Cargo.toml or
+//     pom.xml further down is a template, example, fixture or docs site carried in the archive (bower ships
+//     templates, @schematics/angular project skeletons), and what it names doesn't ship.
 func (s *Scanner) markDevOnly() {
+	if s.As != "" {
+		for _, k := range s.order {
+			d := s.deps[k]
+			// A Maven sources jar keeps the artifact's own pom under META-INF/maven/<group>/<artifact>/.
+			if d.Direct && d.Visibility == "public" && d.Manifest != "" && strings.Contains(d.Manifest, "/") &&
+				!strings.HasPrefix(d.Manifest, "META-INF/maven/") {
+				d.Dev = true
+			}
+		}
+	}
 	if s.goImports != nil {
 		for _, k := range s.order {
 			d := s.deps[k]

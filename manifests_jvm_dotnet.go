@@ -39,6 +39,7 @@ type pomDep struct {
 	Version    string `xml:"version"`
 	Scope      string `xml:"scope"`
 	Type       string `xml:"type"`
+	Optional   string `xml:"optional"`
 }
 
 func readPom(file string) (*pomProject, error) {
@@ -126,8 +127,13 @@ func (s *Scanner) parsePom(dir string) {
 		if v == "" {
 			v = managed[ga]
 		}
+		// Not shipped: test scope (tests only), provided and system (the runtime environment supplies them, as a servlet
+		// container does). Optional ones are left out of what a published library brings its users (--as), though an
+		// application's own build still includes them.
+		scope := strings.ToLower(strings.TrimSpace(resolve(md.Scope)))
+		optional := strings.EqualFold(strings.TrimSpace(resolve(md.Optional)), "true")
 		d := Dep{Ecosystem: "maven", Name: ga, Version: v, exact: v != "" && !strings.ContainsAny(v, "[(,$"),
-			Direct: true, Manifest: man}
+			Direct: true, Manifest: man, Dev: scope == "test" || scope == "provided" || scope == "system" || optional && s.As != ""}
 		g := resolve(md.GroupID)
 		if own := p.GroupID; own != "" && strings.Count(own, ".") >= 1 && (g == own || strings.HasPrefix(g, own+".")) {
 			d.Visibility, d.PrivateReason = "private", "same groupId as this project ("+own+")"
