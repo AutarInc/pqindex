@@ -4,6 +4,9 @@ All notable changes to the pqindex scanner. Versions follow [Semantic Versioning
 
 ## [Unreleased]
 
+- Builds are pinned: Go 1.27.5 (`toolchain` in go.mod, which CI and releases read) and GoReleaser 2.20.6. The scanner
+  has no third-party modules, so the Go release is its only dependency; an upgrade is now a reviewed commit.
+
 ## [0.4.3] - 2026-12-16
 
 - Paths for Pipenv and Gradle: the Pipfile now says which packages are direct (Pipfile.lock doesn't), and with
